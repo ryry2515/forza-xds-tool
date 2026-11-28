@@ -1,4 +1,6 @@
-# forza-xds-tool
+<p align="center"><img src="docs/banner.svg" alt="forza-xds-tool: view, convert and edit Forza Horizon 1 .xds textures" width="100%"></p>
+
+<p align="center"><a href="https://github.com/ryry2515/forza-xds-tool/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/ryry2515/forza-xds-tool/actions/workflows/tests.yml/badge.svg"></a> <img alt="License" src="https://img.shields.io/badge/license-MIT-green"> <img alt="Python" src="https://img.shields.io/badge/Python-3.10%2B-3776ab"></p>
 
 A small Windows window for **Forza Horizon 1 `.xds` textures and `.xdc` profile thumbnails** (Xbox 360 formats): open one, see it as a picture, save it as a PNG, convert `.xdc` to `.xds` and back, and put an edited PNG back into an `.xds` or `.xdc`.
 
