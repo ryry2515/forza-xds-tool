@@ -4,6 +4,8 @@ Usage: python xds_tool.py in.xds|in.xdc [out.png]
        python xds_tool.py in.xdc out.xds        (unpack a profile thumbnail)
        python xds_tool.py in.xds out.xdc        (pack it back)
        python xds_tool.py encode new.png original.xds out.xds   (8888 and DXT5 textures)
+       python xds_tool.py info file.xds|file.xdc                (size, format, tiling; no PNG written)
+       python xds_tool.py batch in_folder [out_folder]          (every .xds/.xdc in a folder tree to PNG)
 Needs numpy. Supported formats: 0x35 (DXT5, also encoded), 0x12 (DXT1), 0x13 (DXT3),
 0x06 and 0x32 (8888). Other formats are reported and skipped.
 
@@ -351,9 +353,51 @@ def read_png(path):
     return np.asarray(Image.open(path).convert("RGBA"))
 
 
+def describe(data):
+    """One-line description of a .xds/.xdc: size, format, tiling."""
+    packed = is_xdc(data)
+    if packed:
+        data = unpack_xdc(data)
+    hd = parse_header(data)
+    fmt = FORMATS.get(hd["format"])
+    name = fmt[0] if fmt else "unsupported 0x%02x" % hd["format"]
+    return "%dx%d %s%s%s" % (hd["width"], hd["height"], name, " tiled" if hd["tiled"] else " linear",
+                             " (.xdc thumbnail)" if packed else "")
+
+
+def batch_convert(src, dst=None):
+    """Convert every .xds/.xdc under folder `src` to PNG (same relative layout under `dst`,
+    default: next to each source file). Returns (converted, skipped) where skipped is [(path, reason)]."""
+    import os
+    done, skipped = 0, []
+    for root, _dirs, files in os.walk(src):
+        for fn in sorted(files):
+            if not fn.lower().endswith((".xds", ".xdc")):
+                continue
+            path = os.path.join(root, fn)
+            rel = os.path.relpath(root, src)
+            outdir = root if dst is None else os.path.normpath(os.path.join(dst, rel))
+            os.makedirs(outdir, exist_ok=True)
+            try:
+                img, _ = decode(open(path, "rb").read())
+                write_png(os.path.join(outdir, fn.rsplit(".", 1)[0] + ".png"), img)
+                done += 1
+            except Exception as exc:  # one damaged or unsupported file must not stop the run
+                skipped.append((path, str(exc)))
+    return done, skipped
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
-    if len(args) >= 4 and args[0] == "encode":
+    if len(args) == 2 and args[0] == "info":
+        print(args[1] + ": " + describe(open(args[1], "rb").read()))
+    elif len(args) in (2, 3) and args[0] == "batch":
+        n, bad = batch_convert(args[1], args[2] if len(args) == 3 else None)
+        print("converted %d file(s)" % n)
+        for path, why in bad:
+            print("skipped %s: %s" % (path, why))
+        sys.exit(1 if bad else 0)
+    elif len(args) >= 4 and args[0] == "encode":
         # python xds_tool.py encode new.png original.xds|xdc out.xds|xdc
         raw = open(args[2], "rb").read()
         tpl = unpack_xdc(raw) if is_xdc(raw) else raw

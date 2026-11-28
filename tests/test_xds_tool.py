@@ -95,3 +95,30 @@ def test_noise_detection():
     noise = np.random.default_rng(2).integers(0, 256, (32, 32, 4), dtype=np.uint8)
     assert not x.looks_like_noise(flat)
     assert x.looks_like_noise(noise)
+
+
+def test_describe():
+    xds = make_header(64, 32, 0x35) + bytes(100)
+    assert x.describe(xds) == "64x32 DXT5 tiled"
+    assert x.describe(x.pack_xdc(make_header(32, 32, 0x06) + bytes(32 * 32 * 4))) == "32x32 8888 tiled (.xdc thumbnail)"
+
+
+def test_batch_convert_walks_folders_and_skips_bad_files(tmp_path):
+    src, dst = tmp_path / "in", tmp_path / "out"
+    (src / "sub").mkdir(parents=True)
+    good = make_header(32, 32, 0x06) + bytes(32 * 32 * 4)
+    (src / "a.xds").write_bytes(good)
+    (src / "sub" / "b.xdc").write_bytes(x.pack_xdc(good))
+    (src / "broken.xds").write_bytes(b"\x00" * 10)
+    (src / "notes.txt").write_text("ignore me")
+    done, skipped = x.batch_convert(str(src), str(dst))
+    assert done == 2
+    assert [os.path.basename(p) for p, _ in skipped] == ["broken.xds"]
+    assert (dst / "a.png").exists() and (dst / "sub" / "b.png").exists()
+    assert (dst / "a.png").read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_batch_convert_in_place(tmp_path):
+    (tmp_path / "t.xds").write_bytes(make_header(32, 32, 0x06) + bytes(32 * 32 * 4))
+    assert x.batch_convert(str(tmp_path))[0] == 1
+    assert (tmp_path / "t.png").exists()
