@@ -23,6 +23,8 @@ python xds_tool.py in.xds out.png          # also works for .xdc
 python xds_tool.py in.xdc out.xds          # unpack a profile thumbnail
 python xds_tool.py in.xds out.xdc          # pack it back
 python xds_tool.py encode edited.png original.xds|xdc new.xds|xdc
+python xds_tool.py info file.xds|xdc              # size, format, tiling (no PNG written)
+python xds_tool.py batch textures/ [png_folder]   # every .xds/.xdc in a folder tree to PNG
 ```
 
 ## What works
@@ -44,3 +46,8 @@ python xds_tool.py encode edited.png original.xds|xdc new.xds|xdc
 - The `.xds` file format notes behind this tool are written up in the project's research notes.
 
 MIT license.
+
+## Related
+
+- [ForzaPartTool](https://github.com/ryry2515/ForzaPartTool): desktop editor for FH1 cars
+- [forza-str-tool](https://github.com/ryry2515/forza-str-tool): read, search and edit FH1 `.str` string tables
