@@ -49,32 +49,19 @@ def apply_theme(root):
     return img
 
 
-def add_header(root, title, subtitle):
-    """A pink gradient band with the logo, the program name and a one-line description."""
-    import tkinter as tk
-    canvas = tk.Canvas(root, height=HEADER_H, highlightthickness=0, bd=0)
-    canvas.pack(fill="x", side="top")
-    small = None
-    if getattr(root, "_logo_image", None) is not None:
-        factor = max(1, root._logo_image.height() // 60)
-        small = root._logo_image.subsample(factor, factor)
+def brand(parent, title):
+    """The small logo and the program name, to sit at the left of the toolbar (no extra bar)."""
+    from tkinter import ttk
+    root = parent.winfo_toplevel()
+    frame = ttk.Frame(parent)
+    img = getattr(root, "_logo_image", None)
+    if img is not None:
+        factor = max(1, img.height() // 28)
+        small = img.subsample(factor, factor)
         root._logo_small = small
-    left = 16 + (small.width() + 14 if small else 0)
-
-    def draw(_event=None):
-        canvas.delete("all")
-        w = max(canvas.winfo_width(), 400)
-        step = 4
-        for x in range(0, w, step):
-            canvas.create_rectangle(x, 0, x + step, HEADER_H, outline="", fill=_blend(x / w))
-        if small:
-            canvas.create_image(16, HEADER_H // 2, image=small, anchor="w")
-        canvas.create_text(left, 30, text=title, fill="#ffffff", anchor="w", font=("TkDefaultFont", 18, "bold"))
-        canvas.create_text(left + 1, 55, text=subtitle, fill="#ffe8f0", anchor="w", font=("TkDefaultFont", 11))
-
-    canvas.bind("<Configure>", draw)
-    draw()
-    return canvas
+        ttk.Label(frame, image=small).pack(side="left", padx=(0, 8))
+    ttk.Label(frame, text=title, font=("TkDefaultFont", 13, "bold")).pack(side="left", padx=(0, 18))
+    return frame
 
 
 def selftest() -> bool:

@@ -38,9 +38,9 @@ class App:
         self.ignore_alpha = tk.BooleanVar(value=False)
 
         ui.apply_theme(root)
-        ui.add_header(root, "Forza XDS Tool", "View, convert and edit Forza Horizon 1 textures")
         bar = ttk.Frame(root, padding=6)
         bar.pack(fill="x")
+        ui.brand(bar, "Forza XDS Tool").pack(side="left")
         ttk.Button(bar, text="Open .xds…", command=self.open_xds).pack(side="left")
         self.save_png_btn = ttk.Button(bar, text="Save as PNG…", command=self.save_png, state="disabled")
         self.save_png_btn.pack(side="left", padx=(6, 0))
