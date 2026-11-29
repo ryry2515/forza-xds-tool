@@ -15,6 +15,7 @@ on:
       - "packaging/**"
       - "xds_tool.py"
       - "xds_gui.py"
+      - "xds_ui.py"
 
 permissions:
   contents: read
