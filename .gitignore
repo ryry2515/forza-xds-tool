@@ -1,4 +1,13 @@
 __pycache__/
 *.pyc
-*.png
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+*.spec
+# a game file must never end up here
 *.xds
+*.xdc
+# pictures are ignored too (they could be converted game textures); documentation images are the exception
+*.png
+!docs/*.png

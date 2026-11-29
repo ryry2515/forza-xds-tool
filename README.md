@@ -8,6 +8,19 @@ A small Windows window for **Forza Horizon 1 `.xds` textures and `.xdc` profile 
 
 Get `ForzaXdsTool-0.2.0-windows.zip` from the [Releases page](https://github.com/ryry2515/forza-xds-tool/releases/latest), extract it and run `ForzaXdsTool.exe`. Windows may warn about an unknown publisher because the exe is not code-signed.
 
+## Windows, macOS and Linux
+
+- **Windows:** download the `.exe` above. Nothing else to install.
+- **macOS and Linux:** the tool is plain Python, so it works there too (the tests run on both in GitHub Actions). Install Python 3.10 or newer, then:
+
+```
+pip install "forza-xds-tool[images] @ git+https://github.com/ryry2515/forza-xds-tool"
+forza-xds info texture.xds          # the command line
+forza-xds-gui                       # the window
+```
+
+The window needs Tk. The python.org installers include it; with Homebrew run `brew install python-tk`, on Debian or Ubuntu `sudo apt install python3-tk`. Without Tk the command line still works.
+
 ## Use it from source
 
 1. Install [Python 3](https://www.python.org/downloads/) and then, once: `pip install numpy pillow`
@@ -23,13 +36,15 @@ python xds_tool.py in.xds out.png          # also works for .xdc
 python xds_tool.py in.xdc out.xds          # unpack a profile thumbnail
 python xds_tool.py in.xds out.xdc          # pack it back
 python xds_tool.py encode edited.png original.xds|xdc new.xds|xdc
-python xds_tool.py info file.xds|xdc              # size, format, tiling (no PNG written)
+python xds_tool.py info file.xds|xdc ... [--json]  # size, format, tiling (no PNG written)
+python xds_tool.py compare a.xds|png b.xds|png [--psnr-min 40]   # are two pictures the same? (PSNR in dB)
+python xds_tool.py contact textures/ sheet.png [--cols 6] [--size 128]   # one PNG with a thumbnail of every texture
 python xds_tool.py batch textures/ [png_folder]   # every .xds/.xdc in a folder tree to PNG
 ```
 
 ## What works
 
-- Reads DXT5 (car bodies, interiors, wheels), 8888 (UI, thumbnails) and `.xdc` (compressed thumbnails). DXT1 and DXT3 are in the code but untested.
+- Reads DXT5 (car bodies, interiors, wheels), 8888 (UI, thumbnails) and `.xdc` (compressed thumbnails). DXT1 and DXT3 decode correctly on hand-built test blocks, but have not been checked against real game files yet.
 - Saving to `.xds` works for DXT5 and 8888. It reuses the original file's header, so the size must match. DXT5 saving recompresses the base level and all mips down to 32 px; the tiny tail mips are copied from the original.
 - Recompressing an already compressed DXT5 texture loses a little quality (about 31-33 dB PSNR). Edit once, from the original, and avoid saving the same texture many times over.
 - **Edited `.xds` files have not been tested inside the game yet.** The file sizes, header and layout match the originals.
