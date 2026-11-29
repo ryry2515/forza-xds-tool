@@ -1,0 +1,24 @@
+[project]
+name = "forza-xds-tool"
+version = "0.3.0"
+description = "View, convert and edit Forza Horizon 1 .xds textures and .xdc profile thumbnails"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["numpy"]
+
+[project.optional-dependencies]
+images = ["pillow"]          # PNG input, contact sheets and the window
+
+[project.scripts]
+forza-xds = "xds_tool:main"
+
+[project.gui-scripts]
+forza-xds-gui = "xds_gui:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = ["xds_tool", "xds_gui"]

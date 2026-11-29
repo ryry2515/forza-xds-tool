@@ -4,7 +4,9 @@ Usage: python xds_tool.py in.xds|in.xdc [out.png]
        python xds_tool.py in.xdc out.xds        (unpack a profile thumbnail)
        python xds_tool.py in.xds out.xdc        (pack it back)
        python xds_tool.py encode new.png original.xds out.xds   (8888 and DXT5 textures)
-       python xds_tool.py info file.xds|file.xdc                (size, format, tiling; no PNG written)
+       python xds_tool.py info file.xds|file.xdc ... [--json]   (size, format, tiling; no PNG written)
+       python xds_tool.py compare a.xds|png b.xds|png [--psnr-min DB]   (are two pictures the same?)
+       python xds_tool.py contact in_folder sheet.png [--cols 6] [--size 128] [--flat]   (thumbnail sheet)
        python xds_tool.py batch in_folder [out_folder]          (every .xds/.xdc in a folder tree to PNG)
 Needs numpy. Supported formats: 0x35 (DXT5, also encoded), 0x12 (DXT1), 0x13 (DXT3),
 0x06 and 0x32 (8888). Other formats are reported and skipped.
@@ -18,6 +20,8 @@ import sys
 import zlib
 
 import numpy as np
+
+__version__ = "0.3.0"
 
 FORMATS = {
     0x06: ("8888", 4, 2),
@@ -353,16 +357,23 @@ def read_png(path):
     return np.asarray(Image.open(path).convert("RGBA"))
 
 
-def describe(data):
-    """One-line description of a .xds/.xdc: size, format, tiling."""
+def describe_dict(data):
+    """Facts about a .xds/.xdc as a dict: width, height, format, tiled, xdc."""
     packed = is_xdc(data)
     if packed:
         data = unpack_xdc(data)
     hd = parse_header(data)
     fmt = FORMATS.get(hd["format"])
-    name = fmt[0] if fmt else "unsupported 0x%02x" % hd["format"]
-    return "%dx%d %s%s%s" % (hd["width"], hd["height"], name, " tiled" if hd["tiled"] else " linear",
-                             " (.xdc thumbnail)" if packed else "")
+    return {"width": hd["width"], "height": hd["height"],
+            "format": fmt[0] if fmt else "unsupported 0x%02x" % hd["format"],
+            "tiled": hd["tiled"], "xdc": packed, "supported": fmt is not None}
+
+
+def describe(data):
+    """One-line description of a .xds/.xdc: size, format, tiling."""
+    d = describe_dict(data)
+    return "%dx%d %s%s%s" % (d["width"], d["height"], d["format"], " tiled" if d["tiled"] else " linear",
+                             " (.xdc thumbnail)" if d["xdc"] else "")
 
 
 def batch_convert(src, dst=None):
@@ -387,39 +398,152 @@ def batch_convert(src, dst=None):
     return done, skipped
 
 
+# ---- compare two pictures ------------------------------------------------------
+def load_image(path):
+    """RGBA array from a .xds/.xdc (decoded) or an ordinary image file such as a PNG (needs Pillow)."""
+    if path.lower().endswith((".xds", ".xdc")):
+        return decode(open(path, "rb").read())[0]
+    return read_png(path)
+
+
+def compare_images(a, b):
+    """How different two RGBA arrays are. Raises ValueError when their sizes differ."""
+    if a.shape != b.shape:
+        raise ValueError("sizes differ: %dx%d vs %dx%d" % (a.shape[1], a.shape[0], b.shape[1], b.shape[0]))
+    d = np.abs(a.astype(np.int16) - b.astype(np.int16))
+    mse = float((d.astype(np.float64) ** 2).mean())
+    return {"identical": mse == 0, "max_diff": int(d.max()), "mean_diff": float(d.mean()),
+            "psnr_db": float("inf") if mse == 0 else float(10 * np.log10(255.0 ** 2 / mse)),
+            "pixels_different": int((d.max(axis=-1) > 0).sum()), "pixels": int(a.shape[0] * a.shape[1])}
+
+
+# ---- contact sheet ---------------------------------------------------------------
+def thumbnail(rgba, size):
+    """Shrink an RGBA array to fit in size x size (keeps the proportions). Needs Pillow."""
+    from PIL import Image
+    im = Image.fromarray(np.ascontiguousarray(rgba))
+    im.thumbnail((size, size))
+    return np.asarray(im.convert("RGBA"))
+
+
+def contact_sheet(items, cols=6, size=128, label=True):
+    """items: [(name, rgba thumbnail)] -> one RGBA array: a grid of the pictures with their file names. Needs Pillow."""
+    from PIL import Image, ImageDraw
+    if not items:
+        raise ValueError("nothing to show")
+    cols = max(1, min(cols, len(items)))
+    rows = (len(items) + cols - 1) // cols
+    pad, lab = 8, (14 if label else 0)
+    sheet = Image.new("RGBA", (cols * (size + pad) + pad, rows * (size + pad + lab) + pad), (32, 32, 36, 255))
+    draw = ImageDraw.Draw(sheet)
+    for i, (name, rgba) in enumerate(items):
+        im = Image.fromarray(np.ascontiguousarray(rgba))
+        x, y = pad + (i % cols) * (size + pad), pad + (i // cols) * (size + pad + lab)
+        sheet.paste(im, (x + (size - im.width) // 2, y + (size - im.height) // 2), im)
+        if label:
+            draw.text((x, y + size + 1), name[: max(4, size // 6)], fill=(205, 205, 210, 255))
+    return np.asarray(sheet)
+
+
+def build_contact_sheet(folder, cols=6, size=128, recursive=True):
+    """Decode every .xds/.xdc in `folder` and build a contact sheet. Returns (rgba array, count, skipped)."""
+    import os
+    paths = []
+    for root, dirs, files in os.walk(folder):
+        dirs.sort()
+        paths += [os.path.join(root, f) for f in sorted(files) if f.lower().endswith((".xds", ".xdc"))]
+        if not recursive:
+            break
+    items, skipped = [], []
+    for path in paths:
+        try:
+            img, _ = decode(open(path, "rb").read())
+            items.append((os.path.splitext(os.path.basename(path))[0], thumbnail(img, size)))
+        except Exception as exc:
+            skipped.append((path, str(exc)))
+    return (contact_sheet(items, cols, size) if items else None), len(items), skipped
+
+
+def main(argv=None):
+    """Command line. Returns the exit code (0 ok, 1 differences or skipped files, 2 error)."""
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args in (['--version'], ['-V']):
+        print('forza-xds-tool', __version__)
+        return 0
+    try:
+        if args and args[0] == "info" and len(args) >= 2:
+            files, as_json = [a for a in args[1:] if a != "--json"], "--json" in args[1:]
+            rows, failed = [], False
+            for f in files:
+                try:
+                    rows.append((f, describe_dict(open(f, "rb").read())))
+                except Exception as exc:
+                    failed = True
+                    rows.append((f, {"error": str(exc)}))
+            if as_json:
+                import json
+                print(json.dumps([{"file": f, **d} for f, d in rows], indent=2))
+            else:
+                for f, d in rows:
+                    print("%s: %s" % (f, d["error"] if "error" in d else describe(open(f, "rb").read())))
+            return 1 if failed else 0
+        if args and args[0] == "batch" and len(args) in (2, 3):
+            n, bad = batch_convert(args[1], args[2] if len(args) == 3 else None)
+            print("converted %d file(s)" % n)
+            for path, why in bad:
+                print("skipped %s: %s" % (path, why))
+            return 1 if bad else 0
+        if args and args[0] == "compare" and len(args) >= 3:
+            rest = args[3:]
+            floor = float(rest[rest.index("--psnr-min") + 1]) if "--psnr-min" in rest else None
+            r = compare_images(load_image(args[1]), load_image(args[2]))
+            print("identical" if r["identical"] else
+                  "different: %d of %d pixels, max difference %d, mean %.3f, PSNR %.2f dB"
+                  % (r["pixels_different"], r["pixels"], r["max_diff"], r["mean_diff"], r["psnr_db"]))
+            return 0 if r["identical"] or (floor is not None and r["psnr_db"] >= floor) else 1
+        if args and args[0] == "contact" and len(args) >= 3:
+            def opt(name, default):
+                return int(args[args.index(name) + 1]) if name in args else default
+            sheet, n, bad = build_contact_sheet(args[1], opt("--cols", 6), opt("--size", 128), "--flat" not in args)
+            for path, why in bad:
+                print("skipped %s: %s" % (path, why), file=sys.stderr)
+            if sheet is None:
+                print("no readable .xds/.xdc files in %s" % args[1], file=sys.stderr)
+                return 2
+            write_png(args[2], sheet)
+            print("wrote %s: %d texture(s)%s" % (args[2], n, ", %d skipped" % len(bad) if bad else ""))
+            return 1 if bad else 0
+        if len(args) >= 4 and args[0] == "encode":
+            # python xds_tool.py encode new.png original.xds|xdc out.xds|xdc
+            raw = open(args[2], "rb").read()
+            tpl = unpack_xdc(raw) if is_xdc(raw) else raw
+            enc = encode_dxt5 if parse_header(tpl)["format"] == 0x35 else encode_8888
+            data = enc(read_png(args[1]), tpl)
+            if args[3].lower().endswith(".xdc"):
+                data = pack_xdc(data)
+            open(args[3], "wb").write(data)
+            print("wrote", args[3], len(data), "bytes")
+        elif len(args) == 2 and args[0].lower().endswith(".xdc") and args[1].lower().endswith(".xds"):
+            data = unpack_xdc(open(args[0], "rb").read())
+            open(args[1], "wb").write(data)
+            print(args[0], "->", args[1], len(data), "bytes")
+        elif len(args) == 2 and args[0].lower().endswith(".xds") and args[1].lower().endswith(".xdc"):
+            data = pack_xdc(open(args[0], "rb").read())
+            open(args[1], "wb").write(data)
+            print(args[0], "->", args[1], len(data), "bytes")
+        elif args:
+            src = args[0]
+            dst = args[1] if len(args) > 1 else src.rsplit(".", 1)[0] + ".png"
+            img, hd = decode(open(src, "rb").read())
+            write_png(dst, img)
+            print(src, "->", dst, img.shape, "format 0x%02x" % hd["format"])
+        else:
+            print(__doc__)
+        return 0
+    except (OSError, ValueError, KeyError, struct.error, zlib.error, ImportError) as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        return 2
+
+
 if __name__ == "__main__":
-    args = sys.argv[1:]
-    if len(args) == 2 and args[0] == "info":
-        print(args[1] + ": " + describe(open(args[1], "rb").read()))
-    elif len(args) in (2, 3) and args[0] == "batch":
-        n, bad = batch_convert(args[1], args[2] if len(args) == 3 else None)
-        print("converted %d file(s)" % n)
-        for path, why in bad:
-            print("skipped %s: %s" % (path, why))
-        sys.exit(1 if bad else 0)
-    elif len(args) >= 4 and args[0] == "encode":
-        # python xds_tool.py encode new.png original.xds|xdc out.xds|xdc
-        raw = open(args[2], "rb").read()
-        tpl = unpack_xdc(raw) if is_xdc(raw) else raw
-        enc = encode_dxt5 if parse_header(tpl)["format"] == 0x35 else encode_8888
-        data = enc(read_png(args[1]), tpl)
-        if args[3].lower().endswith(".xdc"):
-            data = pack_xdc(data)
-        open(args[3], "wb").write(data)
-        print("wrote", args[3], len(data), "bytes")
-    elif len(args) == 2 and args[0].lower().endswith(".xdc") and args[1].lower().endswith(".xds"):
-        data = unpack_xdc(open(args[0], "rb").read())
-        open(args[1], "wb").write(data)
-        print(args[0], "->", args[1], len(data), "bytes")
-    elif len(args) == 2 and args[0].lower().endswith(".xds") and args[1].lower().endswith(".xdc"):
-        data = pack_xdc(open(args[0], "rb").read())
-        open(args[1], "wb").write(data)
-        print(args[0], "->", args[1], len(data), "bytes")
-    elif args:
-        src = args[0]
-        dst = args[1] if len(args) > 1 else src.rsplit(".", 1)[0] + ".png"
-        img, hd = decode(open(src, "rb").read())
-        write_png(dst, img)
-        print(src, "->", dst, img.shape, "format 0x%02x" % hd["format"])
-    else:
-        print(__doc__)
+    sys.exit(main())
