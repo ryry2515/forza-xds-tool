@@ -1,0 +1,58 @@
+name: Build programs
+
+# Builds the Windows .exe and the macOS app with PyInstaller on clean GitHub machines, checks that each starts and
+# stays open, and keeps the zips as downloads. Run it by hand (Actions tab > Run workflow) to get them; it also runs when
+# the packaging or the program changes. It does not publish a release.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version number for the file names"
+        default: "0.0.0-ci"
+  pull_request:
+    paths:
+      - ".github/workflows/build.yml"
+      - "packaging/**"
+      - "xds_tool.py"
+      - "xds_gui.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, label: Windows }
+          - { os: macos-latest, label: macOS }
+    env:
+      VERSION: ${{ inputs.version || '0.0.0-ci' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: packaging/requirements-build.txt
+      - run: python -m pip install -r packaging/requirements-build.txt
+      - name: The window's code imports (needs Tk)
+        run: python -c "import xds_gui; print('imports ok')"
+      - name: Build and check the program starts
+        shell: bash
+        run: python packaging/build.py --version "$VERSION" --out "$RUNNER_TEMP/build" --smoke
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ForzaXdsTool-${{ env.VERSION }}-${{ matrix.label }}
+          path: |
+            ${{ runner.temp }}/build/*.zip
+            ${{ runner.temp }}/build/*.sha256
+          retention-days: 14

@@ -11,7 +11,8 @@ Get `ForzaXdsTool-0.3.0-windows.zip` from the [Releases page](https://github.com
 ## Windows, macOS and Linux
 
 - **Windows:** download the `.exe` above. Nothing else to install.
-- **macOS and Linux:** the tool is plain Python, so it works there too (the tests run on both in GitHub Actions). Install Python 3.10 or newer, then:
+- **Mac (Apple Silicon):** download `ForzaXdsTool-<version>-macos-arm64.zip` from Releases, unzip it and open the app. The first time, right-click it and choose Open (the app is not signed by Apple).
+- **Intel Macs and Linux:** the tool is plain Python, so it works there too (the tests run on both in GitHub Actions). Install Python 3.10 or newer, then:
 
 ```
 pip install "forza-xds-tool[images] @ git+https://github.com/ryry2515/forza-xds-tool"

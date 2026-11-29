@@ -7,7 +7,7 @@
 - `info` takes several files and `--json`.
 - `--version`, and installable commands: `pip install .` gives `forza-xds` and `forza-xds-gui`.
 - DXT1 and DXT3 decoding is now covered by tests on hand-built blocks.
-- Windows build is reproducible in GitHub Actions (`packaging/build_windows.py`).
+- Windows build is reproducible in GitHub Actions (`packaging/build.py`).
 - Community and security files: issue forms, PR template, CONTRIBUTING, SECURITY, Dependabot, CodeQL.
 - 24 tests (up from 11).
 
