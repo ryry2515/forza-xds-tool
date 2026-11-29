@@ -16,6 +16,7 @@ import numpy as np
 from PIL import Image, ImageTk
 
 import xds_tool as T
+import xds_ui as ui
 
 
 def checkerboard(w, h, size=12):
@@ -36,6 +37,8 @@ class App:
         self.photo = None
         self.ignore_alpha = tk.BooleanVar(value=False)
 
+        ui.apply_theme(root)
+        ui.add_header(root, "Forza XDS Tool", "View, convert and edit Forza Horizon 1 textures")
         bar = ttk.Frame(root, padding=6)
         bar.pack(fill="x")
         ttk.Button(bar, text="Open .xds…", command=self.open_xds).pack(side="left")
@@ -179,8 +182,10 @@ class App:
 
 def main():
     root = tk.Tk()
+    failures = ui.watch(root)
     App(root, sys.argv[1] if len(sys.argv) > 1 else None)
     root.mainloop()
+    ui.finish(failures)
 
 
 if __name__ == "__main__":
