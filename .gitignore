@@ -11,3 +11,4 @@ dist/
 # pictures are ignored too (they could be converted game textures); documentation images are the exception
 *.png
 !docs/*.png
+!docs/images/*.png
