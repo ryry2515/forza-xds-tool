@@ -56,7 +56,7 @@ def brand(parent, title):
     frame = ttk.Frame(parent)
     img = getattr(root, "_logo_image", None)
     if img is not None:
-        factor = max(1, img.height() // 28)
+        factor = max(1, img.height() // 20)
         small = img.subsample(factor, factor)
         root._logo_small = small
         ttk.Label(frame, image=small).pack(side="left", padx=(0, 8))
