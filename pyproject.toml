@@ -1,6 +1,6 @@
 [project]
 name = "forza-xds-tool"
-version = "0.3.0"
+version = "0.3.1"
 description = "View, convert and edit Forza Horizon 1 .xds textures and .xdc profile thumbnails"
 readme = "README.md"
 requires-python = ">=3.10"

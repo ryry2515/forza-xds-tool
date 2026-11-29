@@ -21,7 +21,7 @@ import zlib
 
 import numpy as np
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 FORMATS = {
     0x06: ("8888", 4, 2),

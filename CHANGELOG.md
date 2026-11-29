@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- **Mac app** (Apple Silicon, not signed) next to the Windows `.exe`, both built by GitHub Actions with the new logo as the app icon.
+
 ## 0.3.0
 
 - New `compare A B [--psnr-min DB]`: are two pictures (`.xds`, `.xdc` or PNG) the same? Prints pixel counts and PSNR; exit code 0 only when they match (or meet `--psnr-min`).

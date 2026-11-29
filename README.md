@@ -6,7 +6,7 @@ A small Windows window for **Forza Horizon 1 `.xds` textures and `.xdc` profile 
 
 ## Download (no Python)
 
-Get `ForzaXdsTool-0.3.0-windows.zip` from the [Releases page](https://github.com/ryry2515/forza-xds-tool/releases/latest), extract it and run `ForzaXdsTool.exe`. Windows may warn about an unknown publisher because the exe is not code-signed.
+Get `ForzaXdsTool-0.3.1-windows.zip` from the [Releases page](https://github.com/ryry2515/forza-xds-tool/releases/latest), extract it and run `ForzaXdsTool.exe`. Windows may warn about an unknown publisher because the exe is not code-signed.
 
 ## Windows, macOS and Linux
 
