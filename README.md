@@ -11,6 +11,9 @@ Get `ForzaXdsTool-0.3.1-windows.zip` from the [Releases page](https://github.com
 ## Windows, macOS and Linux
 
 - **Windows:** download the `.exe` above. Nothing else to install.
+
+Windows may show **"Windows protected your PC"** because the program is not code-signed (a signing certificate costs money). Click **More info**, then **Run anyway**. To be sure the file is the real one, compare its SHA-256 with the `.sha256` file on the Releases page.
+
 - **Mac (Apple Silicon):** download `ForzaXdsTool-<version>-macos-arm64.zip` from Releases, unzip it and open the app. The first time, right-click it and choose Open (the app is not signed by Apple).
 - **Intel Macs and Linux:** the tool is plain Python, so it works there too (the tests run on both in GitHub Actions). Install Python 3.10 or newer, then:
 
